@@ -31,6 +31,10 @@
       "file": "../audio/005.mp3",
       "text": "前方有障碍物，请注意避让。"
     },
+    "obstacle_disabled": {
+      "file": "../audio/010.mp3",
+      "text": "障碍物屏蔽中，请注意避让。"
+    },
     "low_battery": {
       "file": "../audio/002.mp3",
       "text": "电量低，请及时充电。"

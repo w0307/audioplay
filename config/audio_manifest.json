@@ -200,10 +200,14 @@
       "sha256": "c1840c02f09b1278058011915ac9ffdd63a9247bd26fcf74df71561055124e09",
       "label_from_filename": "避障检测关闭中，请注意避让",
       "file": "../audio/010.mp3",
-      "binding_status": "pending",
-      "voice_keys": [],
-      "state_triggers": [],
-      "note": "obstacle_disabled仅用于屏蔽障碍提示；未约定010的播报触发规则，保持未绑定。"
+      "binding_status": "active",
+      "voice_keys": [
+        "obstacle_disabled"
+      ],
+      "state_triggers": [
+        "obstacle_disabled=true，忽略fieldViolation，按障碍提示优先级循环"
+      ],
+      "note": "急停、故障和充电可抢占；抢占解除且仍屏蔽时从头恢复。全局语音屏蔽时静音。"
     },
     {
       "id": "011",

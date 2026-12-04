@@ -241,6 +241,10 @@ void RecordingMappingTests() {
     CHECK(LoadJsonConfig(AUDIOPLAY_RECORDINGS_CONFIG, c, error));
     c.mode_prompt_enabled = false;
     StateParser parser; VoiceCatalog catalog(c);
+    AudioState masked_state; masked_state.e_stop = "NONE"; masked_state.obstacle_disabled = true;
+    VoicePolicy mask_policy(c);
+    const auto masked_resource = catalog.Resolve(At(mask_policy, parser.Parse(masked_state), 0));
+    CHECK(masked_resource.file_path.substr(masked_resource.file_path.find_last_of('/') + 1) == "010.mp3");
     const auto resolve = [&](const AudioError& input) {
         AudioState state; state.e_stop = "NONE"; state.errors = {input};
         VoicePolicy policy(c);
@@ -384,14 +388,15 @@ void MaskPolicyTests() {
                 const auto snapshot = parser.Parse(state);
                 CHECK(snapshot.obstacle && snapshot.obstacle_disabled == obstacle_disabled && snapshot.voice_disabled == voice_disabled);
                 VoicePolicy policy(c); const auto decision = At(policy, snapshot, 0);
-                const auto expected = !obstacle_disabled ? Scene::Obstacle : driving ? Scene::Running : Scene::None;
+                const auto expected = obstacle_disabled ? Scene::ObstacleDisabled : Scene::Obstacle;
                 CHECK(decision.key.scene == expected);
-                CHECK(decision.audible == (expected != Scene::None && !voice_disabled));
+                CHECK(decision.active && decision.repeat && decision.audible == !voice_disabled);
+                CHECK(decision.rank == RuleFor(Scene::Obstacle).priority);
             }
         }
     }
     const auto check_muted = [&](VoiceSnapshot snapshot, Scene expected) {
-        VoicePolicy policy(c); snapshot.obstacle_disabled = true; snapshot.voice_disabled = true;
+        VoicePolicy policy(c); snapshot.voice_disabled = true;
         const auto muted = At(policy, snapshot, 0);
         CHECK(muted.key.scene == expected && muted.active && !muted.audible);
         snapshot.voice_disabled = false;
@@ -399,10 +404,11 @@ void MaskPolicyTests() {
         CHECK(unmuted.key.scene == expected && unmuted.audible);
     };
     auto s = Running(); check_muted(s, Scene::Running);
+    s.obstacle_disabled = true; check_muted(s, Scene::ObstacleDisabled);
     s.emergency_stop = true; check_muted(s, Scene::EmergencyStop);
     s = Running(); Fault fault; fault.stable_key = "test"; fault.fallback_text = "故障";
-    s.faults.push_back(fault); check_muted(s, Scene::Fault);
-    s = Running(); s.charging = true; check_muted(s, Scene::Charging);
+    s.obstacle_disabled = true; s.faults.push_back(fault); check_muted(s, Scene::Fault);
+    s = Running(); s.obstacle_disabled = true; s.charging = true; check_muted(s, Scene::Charging);
 
     c.low_battery_confirm = Milliseconds(2000); VoicePolicy battery(c);
     s = Running(); s.voice_disabled = true; s.battery_valid = true; s.battery_percent = 19;
@@ -424,35 +430,42 @@ void MaskPolicyTests() {
 void MaskSchedulerTests() {
     RuntimeConfig c; StateParser parser;
     {
+        const std::string mask_prompt = "障碍物屏蔽中，请注意避让。";
         AudioState state; state.e_stop = "NONE"; state.operating_mode = "AUTOMATIC"; state.field_violation = true;
         auto probe = std::make_shared<Probe>(); PlaybackScheduler scheduler(c, Backend(probe));
         scheduler.UpdateState(parser.Parse(state)); CHECK(probe->Wait(1));
         CHECK(probe->Last() == "前方有障碍物，请注意避让。");
-        state.obstacle_disabled = true; scheduler.UpdateState(parser.Parse(state)); CHECK(probe->WaitFinished(1));
-        {
-            std::unique_lock<std::mutex> lock(probe->mutex);
-            CHECK(!probe->changed.wait_for(lock, Milliseconds(100), [&] { return probe->starts.size() > 1; }));
-        }
-        state.operating_mode = "MANUAL"; scheduler.UpdateState(parser.Parse(state)); CHECK(probe->Wait(2));
-        CHECK(probe->Last() == "手动模式已开启。");
-        state.obstacle_disabled = false; state.voice_disabled = true; scheduler.UpdateState(parser.Parse(state));
-        CHECK(probe->WaitFinished(2));
-        state.operating_mode = "AUTOMATIC"; state.e_stop = "AUTOACK";
+        state.obstacle_disabled = true; scheduler.UpdateState(parser.Parse(state)); CHECK(probe->Wait(2));
+        CHECK(probe->Last() == mask_prompt);
+
+        state.operating_mode = "MANUAL"; state.field_violation = false;
+        scheduler.UpdateState(parser.Parse(state));
+        probe->Finish(2); CHECK(probe->Wait(3));
+        CHECK(probe->Last() == mask_prompt);
+
+        state.e_stop = "AUTOACK";
         state.errors = {Error("COMMON_ERROR", "2")}; scheduler.UpdateState(parser.Parse(state));
+        CHECK(probe->Wait(4)); CHECK(probe->Last() == "急停已触发，请检查并复位。");
+        state.e_stop = "NONE"; scheduler.UpdateState(parser.Parse(state)); CHECK(probe->Wait(5));
+        CHECK(probe->Last() == "触碰保护已触发，请检查。");
+        state.errors.clear(); scheduler.UpdateState(parser.Parse(state)); CHECK(probe->Wait(6));
+        CHECK(probe->Last() == mask_prompt);
+
+        state.voice_disabled = true; scheduler.UpdateState(parser.Parse(state)); CHECK(probe->WaitFinished(6));
+        state.operating_mode = "AUTOMATIC"; state.field_violation = true;
+        scheduler.UpdateState(parser.Parse(state));
         {
             std::unique_lock<std::mutex> lock(probe->mutex);
-            CHECK(!probe->changed.wait_for(lock, Milliseconds(100), [&] { return probe->starts.size() > 2; }));
+            CHECK(!probe->changed.wait_for(lock, Milliseconds(100), [&] { return probe->starts.size() > 6; }));
         }
-        state.voice_disabled = false; scheduler.UpdateState(parser.Parse(state)); CHECK(probe->Wait(3));
-        CHECK(probe->Last() == "急停已触发，请检查并复位。");
-        state.e_stop = "NONE"; scheduler.UpdateState(parser.Parse(state)); CHECK(probe->Wait(4));
-        CHECK(probe->Last() == "触碰保护已触发，请检查。");
-        state.errors.clear(); scheduler.UpdateState(parser.Parse(state)); CHECK(probe->Wait(5));
+        state.voice_disabled = false; scheduler.UpdateState(parser.Parse(state)); CHECK(probe->Wait(7));
+        CHECK(probe->Last() == mask_prompt);
+        state.obstacle_disabled = false; scheduler.UpdateState(parser.Parse(state)); CHECK(probe->Wait(8));
         CHECK(probe->Last() == "前方有障碍物，请注意避让。");
-        state.obstacle_disabled = true; scheduler.UpdateState(parser.Parse(state)); CHECK(probe->Wait(6));
+        state.field_violation = false; scheduler.UpdateState(parser.Parse(state)); CHECK(probe->Wait(9));
         CHECK(probe->Last() == "自动模式已开启。");
-        probe->Finish(6); CHECK(probe->WaitFinished(6));
-        scheduler.Shutdown(); CHECK(probe->peak == 1 && probe->cancelled == 5);
+        probe->Finish(9); CHECK(probe->WaitFinished(9));
+        scheduler.Shutdown(); CHECK(probe->peak == 1 && probe->cancelled == 7);
     }
     {
         AudioState state; state.operating_mode = "MANUAL";

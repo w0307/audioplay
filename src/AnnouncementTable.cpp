@@ -9,6 +9,7 @@ namespace {
         {Scene::Fault,         "fault",          2, "车辆故障，请检查。"},
         {Scene::Charging,      "charging",       3, "车辆正在充电。"},
         {Scene::Obstacle,      "obstacle",       4, "前方有障碍物，请注意避让。"},
+        {Scene::ObstacleDisabled, "obstacle_disabled", 4, "障碍物屏蔽中，请注意避让。"},
         {Scene::LowBattery,    "low_battery",    5, "电量低，请及时充电。"},
         {Scene::ManualMode,    "manual_mode",    6, "手动模式已开启。"},
         {Scene::AutomaticMode, "automatic_mode", 6, "自动模式已开启。"},

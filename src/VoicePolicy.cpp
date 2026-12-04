@@ -124,10 +124,17 @@ namespace audioplay_detail {
             }
         }
 
+        Scene obstacle = Scene::None;
+        if (s.obstacle_disabled) {
+            obstacle = Scene::ObstacleDisabled;
+        } else if (s.obstacle && s.mode == OperatingMode::Automatic) {
+            obstacle = Scene::Obstacle;
+        }
+
         const Scene candidates[] = {
             motion, mode,
             battery_low_ ? Scene::LowBattery : Scene::None,
-            s.obstacle && !s.obstacle_disabled && s.mode == OperatingMode::Automatic ? Scene::Obstacle : Scene::None,
+            obstacle,
             !stale && s.charging ? Scene::Charging : Scene::None,
             !s.faults.empty() ? Scene::Fault : Scene::None,
             s.emergency_stop ? Scene::EmergencyStop : Scene::None

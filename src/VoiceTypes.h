@@ -70,7 +70,8 @@ namespace audioplay_detail {
         LeftTurn,            // 左转提示
         RightTurn,           // 右转提示
         Rotating,            // 车辆旋转提示
-        Sideways             // 车辆横向移动提示
+        Sideways,            // 车辆横向移动提示
+        ObstacleDisabled     // 障碍物屏蔽提示
     };
 
     struct SceneKey{                 // 具体播报场景的标识
