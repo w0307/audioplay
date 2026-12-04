@@ -4,41 +4,37 @@
 #include <string>
 #include <vector>
 
-// 普通 C++ 数据类型，不依赖 ROS 消息头文件。
-// 保留业务数据，不携带优先级、播报文案、音频文件路径等策略信息。
-struct AudioError
-{
-    std::string type;         // COMMON_ERROR、DEVICE_ERROR、IPC 错误类型等
+/*
+    描述当前车辆状态及相关信息，在调用方在主线程中构造并传入 AudioPlay::Play()
+*/ 
+
+struct AudioError{
+    std::string type;         // COMMON_ERROR、DEVICE_ERROR、IPC 错误类型
     std::string description;  // 原始位图/设备码/描述；DEVICE_ERROR 为 ID -> code，保留有符号原值
-    std::string level;        // FATAL、WARNING 或其他值
+    std::string level;        // FATAL、WARNING 
 };
 
-struct AudioState
-{
-    // 空字符串表示未知/未提供，不能按“不等于 NONE”直接认定急停。
-    // 合法输入包括 NONE、AUTOACK、MANUAL、REMOTE。
-    std::string e_stop;
-
-    bool field_violation = false; // 已上报的障碍物触发
-    bool charging = false;
-    bool driving = false;
-    bool paused = false;          // 抑制普通运行提示，不是全局静音
+struct AudioState{
+    std::string e_stop;             // 急停状态
+    bool field_violation = false;   // 已上报的障碍物触发
+    bool charging = false;          // 充电状态
+    bool driving = false;           // 车辆行驶状态
+    bool paused = false;            // 车辆是否处于暂停状态
 
     // 单位 %，合法范围 0..100。NaN 默认值表示调用方没有提供。
-    // 范围合法不等于电池数据新鲜；现有 State 无独立 BMS 时效字段。
+    // 电池电量低于 low_battery_trigger 时触发低电量播报，恢复到 low_battery_recover 以上时解除。
     double battery_percent = std::numeric_limits<double>::quiet_NaN();
 
-    // 当前工程主要使用 AUTOMATIC、MANUAL；空值/不支持值不触发模式提示。
-    std::string operating_mode;
+    std::string operating_mode;     // 手自动模式，主要使用 AUTOMATIC、MANUAL
 
-    double vx_m_s = 0.0;
-    double vy_m_s = 0.0;
-    double omega_rad_s = 0.0;
+    double vx_m_s = 0.0;            // 车辆前向速度，单位 m/s
+    double vy_m_s = 0.0;            // 车辆侧向速度，单位 m/s 
+    double omega_rad_s = 0.0;       // 车辆角速度，单位 rad/s   
 
-    std::vector<AudioError> errors;
+    std::vector<AudioError> errors; // 车辆当前错误列表，按优先级排序；每个错误包含 type、description、level 字段
 
-    // 屏蔽状态随完整快照提交；语音屏蔽包含急停、故障等全部场景。
-    bool obstacle_disabled = false; // 仅禁止障碍提示，不控制实际避障传感器
-    bool voice_disabled = false;    // 取消当前播放；解除后按最新状态和未完成事件恢复
+    // 屏蔽状态
+    bool obstacle_disabled = false; // 屏蔽障碍物
+    bool voice_disabled = false;    // 音频屏蔽
 };
 

@@ -6,7 +6,7 @@
     "speed": 0
   },
   "policy": {
-    "repeat_interval_ms": 1000,
+    "repeat_interval_ms": 1000,            
     "mode_prompt_enabled": true,
     "retry_interval_ms": 1000,
     "low_battery_trigger_percent": 20.0,
