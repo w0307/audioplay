@@ -4,6 +4,28 @@ AudioPlay 是集成在 ROS 车控 `task_manager` 中的语音播报库。它接�
 
 播报资源在 [`config/audioplay.json`](config/audioplay.json) 中配置。模块优先播放 MP3 或 WAV 录音，录音不可用时可用 Ekho 合成提示语，音频通过 PulseAudio 输出。
 
+### 主要模块与数据链路
+
+| 模块 | 作用 |
+| --- | --- |
+| ROS 接入 | `task_manager` 在 `PublishState()` 中调用 `ToAudioState()`，将 ROS 车辆状态、屏蔽位和 PLC 模式转换为 `AudioState`。[状态转换](integration/ros/ToAudioState.h) |
+| 库入口与状态解析 | `AudioPlay` 初始化时读取配置。`AudioPlay::Play()` 接收 `AudioState`，由 `StateParser` 解析急停、模式、速度和故障等信息，并对故障排序、去重，生成 `VoiceSnapshot`。[库入口](src/AudioPlay.cpp) · [状态解析](src/StateParser.cpp) |
+| 播报策略与资源映射 | `VoicePolicy` 按场景优先级选择当前提示，`AnnouncementTable` 定义场景和故障规则，`VoiceCatalog` 根据场景或故障键查找配置中的录音路径和合成文案。[策略与资源匹配](src/VoicePolicy.cpp) · [播报规则](src/AnnouncementTable.cpp) · [运行配置](config/audioplay.json) |
+| 播放调度 | `PlaybackScheduler` 保存最新状态快照，每次只派发一个播放任务。控制线程负责切换、取消和重播，播放线程负责调用引擎并回传结果。[播放调度](src/PlaybackScheduler.cpp) |
+| 播放引擎与输出 | `PlaybackEngine` 执行单次播放请求，将 WAV 或 MP3 解码为 PCM。缺少录音路径或录音源读取、解码失败时，可由 `EkhoBackend` 将文案合成为 PCM，再统一经 `PulseOutput` 写入 PulseAudio。[播放引擎](engine/src/PlaybackEngine.cpp) · [语音合成](engine/src/EkhoBackend.cpp) · [音频输出](engine/src/PulseOutput.cpp) |
+
+```text
+车控线程  PublishState() → ToAudioState() → AudioState
+          → AudioPlay::Play() → StateParser::Parse() → VoiceSnapshot
+          → PlaybackScheduler::UpdateState() 保存最新状态并唤醒控制线程
+控制线程  VoicePolicy::Evaluate() 选场景 → VoiceCatalog::Resolve() 选资源
+          → 派发播放任务
+播放线程  PlaybackEngine::Play() → 录音解码或 Ekho 合成 → PCM → PulseAudio
+          → 播放结果回传控制线程，更新重播或失败重试时间
+```
+
+`AudioPlay::Play()` 返回 `Accepted` 表示状态已提交，音频在后台播放。场景优先级从高到低为急停、故障、充电、障碍提示、低电量、模式提示、运动提示。当前播报决策变化时，调度器取消正在执行的任务，等该任务退出后再按最新状态派发。
+
 以下命令以 Ubuntu 20.04、ROS Noetic 为例，在构建机上执行。部署时传入执行 `catkin_make_isolated` 的工作区目录。脚本会在工作区的 `src/` 及其直接子目录中查找 `task_manager`。
 
 ### 0. 安装构建依赖
