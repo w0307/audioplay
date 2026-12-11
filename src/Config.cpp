@@ -1,4 +1,5 @@
 #include "Config.h"
+
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cctype>
@@ -18,14 +19,17 @@ namespace audioplay_detail {
         return first == std::string::npos ? "" : s.substr(first, s.find_last_not_of(" \t\r\n") - first + 1);
     }
 
-namespace {
-    struct LoggingState {
-        std::mutex output_mutex, throttle_mutex;
-        std::map<std::string, TimePoint> times; 
-    };
+    namespace {
+        struct LoggingState {
+            std::mutex output_mutex, throttle_mutex;
+            std::map<std::string, TimePoint> times; 
+        };
 
-    LoggingState& Logs() { static LoggingState state; return state; }
-}
+        LoggingState& Logs() { 
+            static LoggingState state; 
+            return state; 
+        }
+    }
 
     void InitializeLogging() { (void)Logs();  }
 
@@ -60,30 +64,30 @@ namespace {
         return exe.substr(0, exe.find_last_of('/')) + "/config/audioplay.json";
     }
 
-namespace {
-    // 用于检查条件是否成立，如果条件不成立，就抛出异常
-    void Require( bool valid, const std::string& message) { if (!valid) throw std::runtime_error(message); }
+    namespace {
+        // 用于检查条件是否成立，如果条件不成立，就抛出异常
+        void Require( bool valid, const std::string& message) { if (!valid) throw std::runtime_error(message); }
 
-    // 从 JSON 对象中读取指定字段的数值，如果字段不存在，就返回默认值；如果存在，就检查数值是否合法以及是否在允许范围内
-    double Number(const Json& obj, const char* key, double fallback, double lo, double hi) {
-        if (!obj.count(key)) return fallback;
-        const double n = obj.at(key).get<double>();
-        Require(std::isfinite(n) && n >= lo && n <= hi, std::string(key) + " out of range");
-        return n;
-    }  
+        // 从 JSON 对象中读取指定字段的数值，如果字段不存在，就返回默认值；如果存在，就检查数值是否合法以及是否在允许范围内
+        double Number(const Json& obj, const char* key, double fallback, double lo, double hi) {
+            if (!obj.count(key)) return fallback;
+            const double n = obj.at(key).get<double>();
+            Require(std::isfinite(n) && n >= lo && n <= hi, std::string(key) + " out of range");
+            return n;
+        }  
 
-    // 读取 JSON 中的整数配置，并检查它是否在允许范围内
-    long Integer(const Json& obj, const char* key, long fallback, long lo, long hi) {
-        if (!obj.count(key)) return fallback;
-        Require(obj.at(key).is_number_integer(), std::string(key) + " must be an integer");
-        return static_cast<long>( Number(obj, key, static_cast<double>(fallback), static_cast<double>(lo), static_cast<double>(hi)) );
+        // 读取 JSON 中的整数配置，并检查它是否在允许范围内
+        long Integer(const Json& obj, const char* key, long fallback, long lo, long hi) {
+            if (!obj.count(key)) return fallback;
+            Require(obj.at(key).is_number_integer(), std::string(key) + " must be an integer");
+            return static_cast<long>( Number(obj, key, static_cast<double>(fallback), static_cast<double>(lo), static_cast<double>(hi)) );
+        }
+
+        // 从 JSON 对象中读取指定字段的字符串，如果字段不存在，就返回空字符串
+        std::string String(const Json& obj, const char* key) {
+            return obj.value(key, std::string());
+        }
     }
-
-    // 从 JSON 对象中读取指定字段的字符串，如果字段不存在，就返回空字符串
-    std::string String(const Json& obj, const char* key) {
-        return obj.value(key, std::string());
-    }
-}
 
     bool LoadJsonConfig(const std::string& path, RuntimeConfig& out, std::string& error) {
         try {
@@ -127,28 +131,28 @@ namespace {
             c.angular_exit = Number(p, "angular_exit_rad_s", 0.07, 0, c.angular_enter);
             Require(c.linear_exit < c.linear_enter && c.angular_exit < c.angular_enter, "Motion hysteresis requires exit < enter");
 
-            // 解析语音资源表
-            /*
-            path = /home/xf/audioplay/config
-            "charging": {
-                        "file": "../audio/017.mp3",
-                        "text": "车辆正在充电。"
-            }
-            */
             const auto slash = path.find_last_of('/');
-            // 获取配置文件所在目录的路径，如果没有找到斜杠，就使用当前目录
-            // base = /home/xf/audioplay/config
             const std::string base = slash == std::string::npos ? "." : path.substr(0, slash);
+            // 未指定录音目录时，沿用配置文件所在目录。
+            std::string resource_base = String(audio, "resource_dir");
+            
+            if (resource_base.empty()) {
+                resource_base = base;
+            } else if (resource_base.front() != '/') {
+                resource_base = base + "/" + resource_base;
+            }
+            if (resource_base.empty() || resource_base.back() != '/') {
+                resource_base += '/';
+            }
 
             for ( auto it = doc.at("voices").begin(); it != doc.at("voices").end(); ++it ) {
                 Require(it.value().is_object(), "Voice entry must be an object: " + it.key());
                 VoiceResource resource;  // 播放所需的资源：录音文件路径，以及用于文本合成的文案
-                // resource.file_path = ../audio/043.mp3，相对路径
                 resource.file_path = String( it.value(), "file" );
                 resource.fallback_text = Trim(String(it.value(), "text"));
-                // 将录音文件路径拼接成绝对路径
-                // resource.file_path = /home/xf/audioplay/config/../audio/043.mp3，绝对路径
-                if (!resource.file_path.empty() && resource.file_path[0] != '/') resource.file_path = base + "/" + resource.file_path;
+                if (!resource.file_path.empty() && resource.file_path.front() != '/') {
+                    resource.file_path = resource_base + resource.file_path;
+                }
                 c.voices.emplace(it.key(), resource);
             }
             out = std::move(c);

@@ -1,0 +1,12 @@
+[Unit]
+Description=Start PulseAudio for AudioPlay on RK809
+Requires=audioplay-alsa.service
+After=audioplay-alsa.service
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/pulseaudio --system --daemonize=no --fail=yes --disallow-exit --disallow-module-loading -n -F /etc/pulse/audioplay-rk809.pa
+TimeoutStartSec=30s
+
+[Install]
+WantedBy=multi-user.target

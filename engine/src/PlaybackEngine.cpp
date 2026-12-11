@@ -1,4 +1,5 @@
 #include "PlaybackEngine.h"
+
 #include <audio_engine/Text.h>
 #include <cmath>
 #include <sndfile.h>
@@ -78,9 +79,9 @@ namespace audio_engine {
             WAV 文件头（12 字节）
             RIFF/RIFX(4字节) + 文件大小 （4字节）+ WAVE（4字节）
         */
-        const bool wav = bytes == static_cast<ssize_t>(sizeof(header)) &&
-            (!std::memcmp(header, "RIFF", 4) || !std::memcmp(header, "RIFX", 4)) &&
-            !std::memcmp(header + 8, "WAVE", 4);
+        const bool wav = bytes == static_cast<ssize_t>( sizeof(header) ) &&
+                                        ( !std::memcmp( header, "RIFF", 4 ) ||  !std::memcmp( header, "RIFX", 4 ) )&& 
+                                         !std::memcmp( header + 8, "WAVE", 4 );
         
         return wav ? DecodeAndPlayWav(fd, path, cancel) : DecodeAndPlayMp3(fd, path, cancel);
     }
@@ -366,7 +367,7 @@ namespace audio_engine {
         if (r.outcome == PlaybackOutcome::Failed) {
             output_->Close();
         }    
-        
+
         return r;
     }
 

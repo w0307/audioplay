@@ -91,10 +91,10 @@ namespace audioplay_detail {
                 const auto now = Clock::now();
                 if (has_completion_) {
                     has_completion_ = false;
-                    // 只有当前任务的完成通知能改变 busy；旧场景结果不能改变新场景的间隔。
+                    // 只有当前任务的完成通知能改变 busy；旧场景结果不能改变新场景的间隔
                     if (completion_.task_id == job_.task_id) {
                         busy_ = false; cancel_.reset();
-                        // 先消费已完整播放的事件，再评估最新 State，避免完成瞬间的抢占导致重复。
+                        // 先消费已完整播放的事件，再评估最新 State，避免完成瞬间的抢占导致重复
                         if (completion_.result.outcome == PlaybackOutcome::Completed)
                             policy_.OnPlaybackCompleted(job_.scene);
                         if (completion_.scene_revision == revision_) {
@@ -104,6 +104,7 @@ namespace audioplay_detail {
                         }
                     }
                 }
+
                 if (has_state_) {
                     const auto next = policy_.Evaluate(latest_, now);
                     const auto resource = catalog_.Resolve(next);
@@ -118,6 +119,7 @@ namespace audioplay_detail {
                     cancel_ = std::make_shared<std::atomic<bool>>(false);
                     busy_ = true; pending_ = true; changed_.notify_all();
                 }
+                
                 TimePoint wake = has_state_ ? policy_.NextDeadline() : TimePoint::max();
                 if (!busy_ && decision_.active && decision_.audible) wake = std::min(wake, due_);
                 const auto observed = sequence_;

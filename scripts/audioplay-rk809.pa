@@ -1,0 +1,3 @@
+load-module module-alsa-sink device=hw:rockchiprk809,0 sink_name=alsa_output.platform-rk809-sound.HiFi__hw_rockchiprk809__sink control=Playback
+set-default-sink alsa_output.platform-rk809-sound.HiFi__hw_rockchiprk809__sink
+load-module module-native-protocol-unix socket=/tmp/pulse-socket auth-group=pulse-access auth-cookie-enabled=no

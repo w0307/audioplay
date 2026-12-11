@@ -1,0 +1,12 @@
+[Unit]
+Description=Initialize RK809 playback path and volume
+After=audioplay-alsa.service audioplay-pulseaudio.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /usr/local/sbin/rk809-set-playback-path.sh
+RemainAfterExit=yes
+TimeoutStartSec=90s
+
+[Install]
+WantedBy=multi-user.target

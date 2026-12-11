@@ -1,6 +1,7 @@
 #include "AudioPlay.h"
 #include "PlaybackScheduler.h"
 #include "StateParser.h"
+
 #include <exception>
 
 class AudioPlay::Impl {
@@ -12,7 +13,7 @@ public:
         // 获取配置文件路径
         const auto path = audioplay_detail::ResolveConfigPath();
         // 读取配置文件
-        if (path.empty() || !audioplay_detail::LoadJsonConfig( path, config, error )) {
+        if ( path.empty() || !audioplay_detail::LoadJsonConfig( path, config, error )) {
             audioplay_detail::Log("Read configfile  failed: " + error + " [" + path + "]"); return;
         }
         disabled = !config.enabled;

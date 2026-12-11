@@ -1,4 +1,5 @@
 #pragma once
+
 #include "AudioOutput.h"
 
 #include <pulse/pulseaudio.h>

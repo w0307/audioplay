@@ -1,4 +1,5 @@
 #include "PulseOutput.h"
+
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
@@ -231,8 +232,14 @@ namespace audio_engine {
                 result = SpeakResult::Cancelled; 
                 break; 
             }
-            if (Clock::now() >= deadline) { error = "PulseAudio operation timeout"; result = SpeakResult::Failed; break; }
-            if (!Pump(error)) { result = SpeakResult::Failed; break; }
+            if (Clock::now() >= deadline) { 
+                error = "PulseAudio operation timeout"; 
+                result = SpeakResult::Failed; break; 
+            }
+            if (!Pump(error)) { 
+                result = SpeakResult::Failed; 
+                break; 
+            }
         }
         if (result == SpeakResult::Completed) {
             if (Cancelled(cancel)) result = SpeakResult::Cancelled;

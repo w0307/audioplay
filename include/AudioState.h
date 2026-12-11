@@ -36,5 +36,7 @@ struct AudioState{
     // 屏蔽状态
     bool obstacle_disabled = false; // 屏蔽障碍物
     bool voice_disabled = false;    // 音频屏蔽
+    bool touch_disabled = false;    // 屏蔽触边故障播报
+    bool cart_alarm_disabled = false; // 屏蔽料车连接异常播报
 };
 

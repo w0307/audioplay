@@ -1,0 +1,12 @@
+[Unit]
+Description=Set AudioPlay ALSA playback controls
+After=sound.target alsa-restore.service alsa-state.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/audioplay-alsa-setup 0
+RemainAfterExit=yes
+TimeoutStartSec=30s
+
+[Install]
+WantedBy=multi-user.target

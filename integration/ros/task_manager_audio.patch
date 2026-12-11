@@ -7,30 +7,30 @@
  
  #include <algorithm>
  #include <chrono>
-@@ -15,6 +17,7 @@
+@@ -21,6 +23,7 @@
  {
      Init();
      LoadConfigParam();
-+    (void)AudioPlay::GetInstance(); // load JSON and start audio workers once
++    (void)AudioPlay::GetInstance();
  
      order_sub_ = nh_.subscribe("/order_from_mc", 10, &TaskManager::OrderCallback, this);
      instant_actions_sub_ = nh_.subscribe("/instantActions", 10, &TaskManager::InstantActionsCallback, this);
-@@ -2746,6 +2749,12 @@
-         state.liftStatus = static_cast<int32_t>(g_status_sensor_signal_);
-         state.amrVersion = version_amr_;
-         // state.interactionZones = ...;
-+        const auto audio_result = AudioPlay::GetInstance().Play(
-+            agv_audio_integration::ToAudioState(state, enable_mcu_sensor_));
-+        if (audio_result != AudioPlay::Result::Accepted &&
-+            audio_result != AudioPlay::Result::Disabled) {
-+            ROS_WARN_THROTTLE(5.0, "AudioPlay rejected state: %d", static_cast<int>(audio_result));
-+        }
-         state_pub_.publish(state);
- 
-         last_time_pub_state_ = time_current;
+@@ -3082,6 +3085,12 @@
+     state.liftStatus = static_cast<int32_t>(g_status_sensor_signal_);
+     state.amrVersion = version_amr_;
+     // state.interactionZones = ...;
++    const auto audio_result = AudioPlay::GetInstance().Play(agv_audio_integration::ToAudioState(
++        state, static_cast<std::uint8_t>(enable_mcu_sensor_), static_cast<std::int8_t>(g_status_auto_manual_)));
++    if (audio_result != AudioPlay::Result::Accepted && audio_result != AudioPlay::Result::Disabled) {
++        ROS_WARN_THROTTLE(5.0, "AudioPlay rejected state: %d", static_cast<int>(audio_result));
++    }
++
+     auto state_change_key = CreateStateChangeKey(state);
+     // 首次快照为空，立即发布；之后与上一次实际发布的关键状态比较。
+     bool state_changed = (state_change_key != last_published_state_key_);
 --- a/task_manager/CMakeLists.txt
 +++ b/task_manager/CMakeLists.txt
-@@ -58,6 +58,28 @@
+@@ -58,6 +58,23 @@
    jsoncpp
  )
  
@@ -47,14 +47,9 @@
 +    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:task_manager_node>/config"
 +    COMMAND ${CMAKE_COMMAND} -E copy_if_different
 +        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/audioplay/config/audioplay.json"
-+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/audioplay/config/audio_manifest.json"
-+        "$<TARGET_FILE_DIR:task_manager_node>/config"
-+    COMMAND ${CMAKE_COMMAND} -E copy_directory
-+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/audioplay/audio"
-+        "$<TARGET_FILE_DIR:task_manager_node>/audio")
++        "$<TARGET_FILE_DIR:task_manager_node>/config")
 +# 若使用 catkin install，配置要放在最终节点可执行文件旁边。
-+install(FILES third_party/audioplay/config/audioplay.json third_party/audioplay/config/audio_manifest.json DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}/config)
-+install(DIRECTORY third_party/audioplay/audio/ DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}/audio)
++install(FILES third_party/audioplay/config/audioplay.json DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}/config)
 +
  # 单元测试
  catkin_add_gtest(test_task_manager_node src/test_task_manager.cpp)

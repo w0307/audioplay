@@ -6,7 +6,7 @@ foreach(path "${EKHO_SOURCE_DIR}/src/ekho.h" "${EKHO_SOURCE_DIR}/sonic/sonic.h"
 endforeach()
 file(READ "${EKHO_SOURCE_DIR}/src/libekho_impl.cpp" ekho_impl)
 if(NOT ekho_impl MATCHES "audioplay_ekho89_patch_level[^}]*return 2;")
-    message(FATAL_ERROR "Apply scripts/patch_ekho89.py to Ekho v8.9, then rebuild libekho.a with -fPIC. See README.md.")
+    message(FATAL_ERROR "Ekho v8.9 needs the AudioPlay v2 patch. Build the bundled third_party/ekho-8.9 source with -fPIC as shown in README.md.")
 endif()
 file(READ "${EKHO_BUILD_DIR}/config.h" ekho_config)
 if(NOT ekho_config MATCHES "#define PACKAGE_VERSION[ \t]+\"8\\.9\"")

@@ -82,8 +82,6 @@ namespace audioplay_detail {
             battery_pending_ = false;
         } 
 
-        // 先生成候选，再按表中 priority 选择；不依靠 if/else 的排列顺序。
-        // 模式是一次性事件，等待整句完成，不使用持续状态的超时来截断句子。
         const Scene mode = mode_pending_ && s.mode != OperatingMode::Unknown ?
             (mode_ == OperatingMode::Manual ? Scene::ManualMode : Scene::AutomaticMode) : Scene::None;
         Scene motion = Scene::None;
@@ -99,7 +97,7 @@ namespace audioplay_detail {
                 translating = false;
             }
 
-            // 只用既有速度识别纯横移；纵向/横向都有明显速度时仍使用运行提示。
+            // 只用既有速度识别纯横移；纵向/横向都有明显速度时仍使用运行提示
             if(std::abs(s.vy_m_s) >= config_.linear_enter && 
                 std::abs(s.vx_m_s) <= config_.linear_exit ){
                 sideways = true;
