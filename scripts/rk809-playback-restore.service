@@ -1,3 +1,4 @@
+# 开机时在音频服务启动后执行一次恢复脚本，重新设置 RK809 播放通路和音量。
 [Unit]
 Description=Initialize RK809 playback path and volume
 After=audioplay-alsa.service audioplay-pulseaudio.service

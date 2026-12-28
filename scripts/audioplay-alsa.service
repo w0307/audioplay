@@ -1,3 +1,4 @@
+# 在系统恢复声卡状态后执行一次 ALSA 初始化，为 PulseAudio 准备声卡 0 的播放通路。
 [Unit]
 Description=Set AudioPlay ALSA playback controls
 After=sound.target alsa-restore.service alsa-state.service

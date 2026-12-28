@@ -1,3 +1,4 @@
+# 为 RK809 创建默认音频输出，通过 /tmp/pulse-socket 供 pulse-access 组的客户端连接。
 load-module module-alsa-sink device=hw:rockchiprk809,0 sink_name=alsa_output.platform-rk809-sound.HiFi__hw_rockchiprk809__sink control=Playback
 set-default-sink alsa_output.platform-rk809-sound.HiFi__hw_rockchiprk809__sink
 load-module module-native-protocol-unix socket=/tmp/pulse-socket auth-group=pulse-access auth-cookie-enabled=no

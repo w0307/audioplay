@@ -2,9 +2,14 @@
 
 #include "VoiceTypes.h"
 
-namespace audioplay_detail {
+/*
+    定义场景规则 SceneRule 和故障规则 ErrorRule，声明对应的查询接口。
+    故障解析和播报策略通过这些接口获取优先级、资源键、设备名称和默认文案。
+*/
 
-    struct SceneRule {     // 场景规则    
+namespace audioplay_detail{
+
+    struct SceneRule{      // 场景规则
         Scene scene;       // 场景枚举值
         const char* key;   // 播放场景在资源表中对应的键
         unsigned priority; // 越小越优先；None 不参与选择
@@ -13,10 +18,9 @@ namespace audioplay_detail {
 
     const SceneRule& RuleFor(Scene scene);
 
-    struct ErrorRule { 
+    struct ErrorRule{
         const char* type;
-        const char* description; // nullptr：只按 type 匹配
-        int bit;                 // -1：名称匹配；0..31：位图匹配
+        int bit; // -1：名称匹配；0..31：位图匹配
         FaultKind kind;
         unsigned order;
         const char* key;
@@ -24,7 +28,8 @@ namespace audioplay_detail {
         bool emergency;
     };
 
-    const ErrorRule* FindNamedError(const std::string& type, const std::string& description);
+    const ErrorRule* FindEpcError(const std::string& name);
+    const ErrorRule& RcsTaskRule();
     const ErrorRule* FindBitError(const std::string& type, unsigned bit);
     unsigned FaultPriority(FaultKind kind);
 

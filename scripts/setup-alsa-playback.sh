@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# 等待指定声卡的 ALSA 控件就绪，选择 SPK_HP 通路并设置初始音量。
+# 解除可用的耳机和扬声器静音开关，默认使用声卡 0。
 set -euo pipefail
 
 card=${1:-0}

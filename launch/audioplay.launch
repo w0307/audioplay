@@ -1,0 +1,9 @@
+<launch>
+    <!-- 启动 audioplay_node，通过私有参数传入播报配置路径。
+         默认加载包内 JSON，车端可用 config_file 指定独立维护的配置文件。 -->
+    <arg name="config_file" default="$(find audioplay)/config/audioplay.json" />
+
+    <node pkg="audioplay" type="audioplay_node" name="audioplay_node" output="screen">
+        <param name="config_file" type="str" value="$(arg config_file)" />
+    </node>
+</launch>

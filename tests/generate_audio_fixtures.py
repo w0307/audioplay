@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Generate original sine-wave MP3 fixtures; ffmpeg is needed only to regenerate them."""
+"""用 ffmpeg 在 tests/audio 下重新生成不同采样率、声道数和码率的 MP3 测试文件。
+
+仅重建正弦波测试素材时需要 ffmpeg，运行解码测试时直接读取已有文件。
+"""
+
 import pathlib
 import subprocess
 

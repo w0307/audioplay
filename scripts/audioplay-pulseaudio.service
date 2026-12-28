@@ -1,3 +1,4 @@
+# 在 ALSA 初始化成功后启动系统级 PulseAudio，加载 RK809 专用的输出和本地连接配置。
 [Unit]
 Description=Start PulseAudio for AudioPlay on RK809
 Requires=audioplay-alsa.service

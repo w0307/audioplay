@@ -1,4 +1,6 @@
 #!/bin/bash
+# 等待 PulseAudio 的 RK809 输出就绪，设置并回读播放通路。
+# 确认通路为 SPK_HP 后，将 PulseAudio 输出音量和 ALSA 播放音量设为 40%。
 # Target: SPK_HP
 # Card: 0
 # Control: numid=37
